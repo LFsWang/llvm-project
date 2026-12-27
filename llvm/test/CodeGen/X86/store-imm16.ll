@@ -120,6 +120,50 @@ define void @store_imm_volatile(ptr %p) nounwind {
   ret void
 }
 
+define void @store_imm_atomic(ptr %p) nounwind {
+; X86-LABEL: store_imm_atomic:
+; X86:       # %bb.0:
+; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
+; X86-NEXT:    movl $13, %ecx
+; X86-NEXT:    movw %cx, (%eax)
+; X86-NEXT:    retl
+;
+; X64-SLOW-LABEL: store_imm_atomic:
+; X64-SLOW:       # %bb.0:
+; X64-SLOW-NEXT:    movl $13, %eax
+; X64-SLOW-NEXT:    movw %ax, (%rdi)
+; X64-SLOW-NEXT:    retq
+;
+; X64-FAST-LABEL: store_imm_atomic:
+; X64-FAST:       # %bb.0:
+; X64-FAST-NEXT:    movw $13, (%rdi)
+; X64-FAST-NEXT:    retq
+  store atomic i16 13, ptr %p release, align 2
+  ret void
+}
+
+define void @store_zero_atomic(ptr %p) nounwind {
+; X86-LABEL: store_zero_atomic:
+; X86:       # %bb.0:
+; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
+; X86-NEXT:    xorl %ecx, %ecx
+; X86-NEXT:    movw %cx, (%eax)
+; X86-NEXT:    retl
+;
+; X64-SLOW-LABEL: store_zero_atomic:
+; X64-SLOW:       # %bb.0:
+; X64-SLOW-NEXT:    xorl %eax, %eax
+; X64-SLOW-NEXT:    movw %ax, (%rdi)
+; X64-SLOW-NEXT:    retq
+;
+; X64-FAST-LABEL: store_zero_atomic:
+; X64-FAST:       # %bb.0:
+; X64-FAST-NEXT:    movw $0, (%rdi)
+; X64-FAST-NEXT:    retq
+  store atomic i16 0, ptr %p monotonic, align 2
+  ret void
+}
+
 ; The stores share one register.
 define void @store_imm_twice(ptr %p, ptr %q) nounwind {
 ; X86-LABEL: store_imm_twice:
@@ -159,14 +203,14 @@ define void @store_imm_loop(ptr %p, i64 %n) nounwind {
 ; X86-NEXT:    movl {{[0-9]+}}(%esp), %edx
 ; X86-NEXT:    movl $13, %esi
 ; X86-NEXT:    .p2align 4
-; X86-NEXT:  .LBB6_1: # %loop
+; X86-NEXT:  .LBB8_1: # %loop
 ; X86-NEXT:    # =>This Inner Loop Header: Depth=1
 ; X86-NEXT:    movw %si, 32768(%edx)
 ; X86-NEXT:    addl $-1, %ecx
 ; X86-NEXT:    adcl $-1, %eax
 ; X86-NEXT:    movl %ecx, %edi
 ; X86-NEXT:    orl %eax, %edi
-; X86-NEXT:    jne .LBB6_1
+; X86-NEXT:    jne .LBB8_1
 ; X86-NEXT:  # %bb.2: # %exit
 ; X86-NEXT:    popl %esi
 ; X86-NEXT:    popl %edi
@@ -176,22 +220,22 @@ define void @store_imm_loop(ptr %p, i64 %n) nounwind {
 ; X64-SLOW:       # %bb.0: # %entry
 ; X64-SLOW-NEXT:    movl $13, %eax
 ; X64-SLOW-NEXT:    .p2align 4
-; X64-SLOW-NEXT:  .LBB6_1: # %loop
+; X64-SLOW-NEXT:  .LBB8_1: # %loop
 ; X64-SLOW-NEXT:    # =>This Inner Loop Header: Depth=1
 ; X64-SLOW-NEXT:    movw %ax, 32768(%rdi)
 ; X64-SLOW-NEXT:    decq %rsi
-; X64-SLOW-NEXT:    jne .LBB6_1
+; X64-SLOW-NEXT:    jne .LBB8_1
 ; X64-SLOW-NEXT:  # %bb.2: # %exit
 ; X64-SLOW-NEXT:    retq
 ;
 ; X64-FAST-LABEL: store_imm_loop:
 ; X64-FAST:       # %bb.0: # %entry
 ; X64-FAST-NEXT:    .p2align 4
-; X64-FAST-NEXT:  .LBB6_1: # %loop
+; X64-FAST-NEXT:  .LBB8_1: # %loop
 ; X64-FAST-NEXT:    # =>This Inner Loop Header: Depth=1
 ; X64-FAST-NEXT:    movw $13, 32768(%rdi)
 ; X64-FAST-NEXT:    decq %rsi
-; X64-FAST-NEXT:    jne .LBB6_1
+; X64-FAST-NEXT:    jne .LBB8_1
 ; X64-FAST-NEXT:  # %bb.2: # %exit
 ; X64-FAST-NEXT:    retq
 entry:

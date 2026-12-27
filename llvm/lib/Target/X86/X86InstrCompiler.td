@@ -1186,10 +1186,11 @@ defm : RELEASE_UNOP<"NOT",
 
 // Load a 16-bit immediate into a register before the store, to avoid the decode
 // stall that the length changing prefix of MOV16mi causes.
-let Predicates = [SlowImm16], AddedComplexity = 10 in {
-def : Pat<(store (i16 0), addr:$dst),
+let Predicates = [SlowImm16], AddedComplexity = 10 in
+foreach st = [store, atomic_store_16] in {
+def : Pat<(st (i16 0), addr:$dst),
           (MOV16mr addr:$dst, (EXTRACT_SUBREG (MOV32r0), sub_16bit))>;
-def : Pat<(store (i16 imm:$src), addr:$dst),
+def : Pat<(st (i16 imm:$src), addr:$dst),
           (MOV16mr addr:$dst,
                    (EXTRACT_SUBREG (MOV32ri (GetLo32XForm imm:$src)),
                                    sub_16bit))>;

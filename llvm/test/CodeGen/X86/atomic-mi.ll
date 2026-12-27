@@ -47,13 +47,15 @@ define void @store_atomic_imm_8(ptr %p) {
 define void @store_atomic_imm_16(ptr %p) {
 ; X64-LABEL: store_atomic_imm_16:
 ; X64:       # %bb.0:
-; X64-NEXT:    movw $42, (%rdi)
+; X64-NEXT:    movl $42, %eax
+; X64-NEXT:    movw %ax, (%rdi)
 ; X64-NEXT:    retq
 ;
 ; X32-LABEL: store_atomic_imm_16:
 ; X32:       # %bb.0:
 ; X32-NEXT:    movl {{[0-9]+}}(%esp), %eax
-; X32-NEXT:    movw $42, (%eax)
+; X32-NEXT:    movl $42, %ecx
+; X32-NEXT:    movw %cx, (%eax)
 ; X32-NEXT:    retl
   store atomic i16 42, ptr %p monotonic, align 2
   ret void
